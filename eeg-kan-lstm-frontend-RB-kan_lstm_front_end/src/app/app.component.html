@@ -1,0 +1,64 @@
+<!-- Global Training Overlay -->
+<div class="training-overlay" *ngIf="trainingState.isTraining">
+  <div class="training-content">
+    <!-- KAN: Show Spinner and Timer -->
+    <ng-container *ngIf="trainingState.trainingType === 'kan'">
+      <mat-spinner diameter="80"></mat-spinner>
+      <h3>KAN Training in Progress</h3>
+      <div class="training-info">
+        <p class="started-at" *ngIf="trainingState.startedAt">
+          <mat-icon>schedule</mat-icon>
+          Started: {{ trainingState.startedAt | date:'short' }}
+        </p>
+        <p class="elapsed-time">
+          <mat-icon>timer</mat-icon>
+          Elapsed Time: {{ trainingState.elapsedTime }}
+        </p>
+        <p class="status">Status: {{ trainingState.jobStatus }}</p>
+      </div>
+    </ng-container>
+
+    <!-- LSTM: Show Progress Bar -->
+    <ng-container *ngIf="trainingState.trainingType === 'lstm'">
+      <h3>LSTM Training in Progress</h3>
+      <div class="training-info">
+        <p class="started-at" *ngIf="trainingState.startedAt">
+          <mat-icon>schedule</mat-icon>
+          Started: {{ trainingState.startedAt | date:'short' }}
+        </p>
+        <div class="progress-container">
+          <mat-progress-bar 
+            mode="determinate" 
+            [value]="trainingState.progressPercent"
+            class="progress-bar">
+          </mat-progress-bar>
+          <p class="progress-text">{{ trainingState.progressPercent | number:'1.0-1' }}%</p>
+          <p class="debug-text" style="font-size: 10px; color: #999;">Raw value: {{ trainingState.progressPercent }}</p>
+        </div>
+        <p class="status">Status: {{ trainingState.jobStatus }}</p>
+      </div>
+    </ng-container>
+  </div>
+</div>
+
+<mat-sidenav-container class="sidenav-container">
+  <mat-sidenav mode="side" opened class="sidenav">
+    <mat-nav-list>
+      <a mat-list-item routerLink="/lstm" routerLinkActive="active-link">
+        <mat-icon>analytics</mat-icon>
+        <span>LSTM</span>
+      </a>
+      <a mat-list-item routerLink="/kan" routerLinkActive="active-link">
+        <mat-icon>hub</mat-icon>
+        <span>KAN</span>
+      </a>
+    </mat-nav-list>
+  </mat-sidenav>
+  
+  <mat-sidenav-content class="content">
+    <router-outlet></router-outlet>
+    <div class="empty-state" *ngIf="!isRouteActive()">
+      <p>Please choose your tab in menu.</p>
+    </div>
+  </mat-sidenav-content>
+</mat-sidenav-container>

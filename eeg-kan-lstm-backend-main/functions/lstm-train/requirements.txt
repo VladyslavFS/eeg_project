@@ -1,0 +1,5 @@
+# Requirements for LSTM Train Trigger Function
+# This function only triggers background jobs, no ML libraries needed
+functions-framework>=3.0.0
+google-cloud-run>=0.10.0
+firebase-admin>=6.0.0

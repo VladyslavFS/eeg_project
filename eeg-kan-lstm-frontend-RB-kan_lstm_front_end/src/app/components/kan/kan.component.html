@@ -1,0 +1,186 @@
+<div class="kan-container">
+  <h2>KAN Configuration</h2>
+
+  <!-- Final Metrics Overlay -->
+  <div class="metrics-overlay" *ngIf="!fileUploaded && finalMetrics">
+    <div class="metrics-content">
+      <div class="metrics-header">
+        <h3>Final Metrics</h3>
+        <button mat-icon-button (click)="finalMetrics = null" class="close-metrics">
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+      <div class="metrics-grid">
+        <div class="metric-item" *ngIf="finalMetrics.accuracy">
+          <span class="metric-label">Accuracy:</span>
+          <span class="metric-value">{{ finalMetrics.accuracy | number:'1.2-6' }}</span>
+        </div>
+        <div class="metric-item" *ngIf="finalMetrics.auc_roc">
+          <span class="metric-label">ROC AUC:</span>
+          <span class="metric-value">{{ finalMetrics.auc_roc | number:'1.2-6' }}</span>
+        </div>
+        <div class="metric-item" *ngIf="finalMetrics.f1_score">
+          <span class="metric-label">F1 Score:</span>
+          <span class="metric-value">{{ finalMetrics.f1_score | number:'1.2-6' }}</span>
+        </div>
+        <div class="metric-item" *ngIf="finalMetrics.precision">
+          <span class="metric-label">Precision:</span>
+          <span class="metric-value">{{ finalMetrics.precision | number:'1.2-6' }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- File Upload Section -->
+  <app-file-upload 
+    *ngIf="!fileUploaded" 
+    (fileUploaded)="onFileUploaded($event)"
+  ></app-file-upload>
+  
+  <!-- Main Form Section -->
+  <div *ngIf="fileUploaded" [formGroup]="kanForm" class="form-container">
+    
+    <!-- Width Array Section -->
+    <mat-card class="width-section">
+      <mat-card-header>
+        <mat-card-title>Width Array</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <div formArrayName="width">
+          <div *ngFor="let width of widthArray.controls; let i = index" class="width-block">
+            <div [formGroupName]="i" class="width-form">
+              <mat-form-field appearance="outline">
+                <mat-label>Width {{ i + 1 }}</mat-label>
+                <input 
+                  matInput 
+                  type="number" 
+                  formControlName="value"
+                  placeholder="Enter width value"
+                />
+                <mat-error *ngIf="width.get('value')?.hasError('required')">
+                  Width is required
+                </mat-error>
+                <mat-error *ngIf="width.get('value')?.hasError('min')">
+                  Width must be at least 1
+                </mat-error>
+              </mat-form-field>
+              
+              <button 
+                mat-icon-button 
+                color="warn" 
+                (click)="removeWidth(i)"
+                [disabled]="widthArray.length === 1"
+                class="remove-btn"
+              >
+                <mat-icon>delete</mat-icon>
+              </button>
+            </div>
+          </div>
+        </div>
+        
+        <button 
+          mat-raised-button 
+          color="primary" 
+          (click)="addWidth()"
+          class="add-width-btn"
+        >
+          <mat-icon>add</mat-icon>
+          Add Width Value
+        </button>
+      </mat-card-content>
+    </mat-card>
+    
+    <!-- Parameters Section -->
+    <mat-card class="parameters-section">
+      <mat-card-header>
+        <mat-card-title>KAN Parameters</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <div class="parameters-grid">
+          <mat-form-field appearance="outline">
+            <mat-label>Grid</mat-label>
+            <input 
+              matInput 
+              type="number" 
+              formControlName="grid"
+              placeholder="1-100"
+            />
+            <mat-error *ngIf="kanForm.get('grid')?.hasError('required')">
+              Grid is required
+            </mat-error>
+            <mat-error *ngIf="kanForm.get('grid')?.hasError('min') || kanForm.get('grid')?.hasError('max')">
+              Grid must be between 1 and 100
+            </mat-error>
+          </mat-form-field>
+          
+          <mat-form-field appearance="outline">
+            <mat-label>K</mat-label>
+            <input 
+              matInput 
+              type="number" 
+              formControlName="k"
+              placeholder="1-100"
+            />
+            <mat-error *ngIf="kanForm.get('k')?.hasError('required')">
+              K is required
+            </mat-error>
+            <mat-error *ngIf="kanForm.get('k')?.hasError('min') || kanForm.get('k')?.hasError('max')">
+              K must be between 1 and 100
+            </mat-error>
+          </mat-form-field>
+          
+          <mat-form-field appearance="outline">
+            <mat-label>Epochs</mat-label>
+            <input 
+              matInput 
+              type="number" 
+              formControlName="epochs"
+              placeholder="1-1000"
+            />
+            <mat-error *ngIf="kanForm.get('epochs')?.hasError('required')">
+              Epochs is required
+            </mat-error>
+            <mat-error *ngIf="kanForm.get('epochs')?.hasError('min') || kanForm.get('epochs')?.hasError('max')">
+              Epochs must be between 1 and 1000
+            </mat-error>
+          </mat-form-field>
+          
+          <mat-form-field appearance="outline">
+            <mat-label>Batch Size</mat-label>
+            <input 
+              matInput 
+              type="number" 
+              formControlName="batch_size"
+              placeholder="1-100"
+            />
+            <mat-error *ngIf="kanForm.get('batch_size')?.hasError('required')">
+              Batch Size is required
+            </mat-error>
+            <mat-error *ngIf="kanForm.get('batch_size')?.hasError('min') || kanForm.get('batch_size')?.hasError('max')">
+              Batch Size must be between 1 and 100
+            </mat-error>
+          </mat-form-field>
+          
+          <mat-form-field appearance="outline">
+            <mat-label>Optimizer</mat-label>
+            <mat-select formControlName="opt">
+              <mat-option *ngFor="let option of optOptions" [value]="option">
+                {{ option }}
+              </mat-option>
+            </mat-select>
+            <mat-error *ngIf="kanForm.get('opt')?.hasError('required')">
+              Optimizer is required
+            </mat-error>
+          </mat-form-field>
+        </div>
+      </mat-card-content>
+    </mat-card>
+  </div>
+  
+  <!-- Bottom Panel -->
+  <app-bottom-panel 
+    *ngIf="fileUploaded && kanForm.dirty && kanForm.valid"
+    (cancel)="onCancel()"
+    (send)="onSend()"
+  ></app-bottom-panel>
+</div>

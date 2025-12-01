@@ -1,0 +1,10 @@
+width:
+  - 16
+  - 32
+  - 32
+  - 14
+grid: 5
+k: 3
+epochs: 30
+batch_size: 32
+opt: "LBFGS"

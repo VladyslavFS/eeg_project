@@ -1,0 +1,43 @@
+<mat-card class="file-upload-card">
+  <mat-card-content>
+    <div class="upload-container">
+      <div class="file-input-wrapper">
+        <input 
+          type="file" 
+          #fileInput 
+          (change)="onFileSelected($event)"
+          accept=".csv,.txt,.json"
+          id="file-input"
+        />
+        <button 
+          mat-raised-button 
+          color="primary" 
+          (click)="fileInput.click()"
+          class="choose-file-btn"
+        >
+          <mat-icon>folder_open</mat-icon>
+          Choose File
+        </button>
+        <span class="file-name" *ngIf="fileName">{{ fileName }}</span>
+        <button 
+          mat-icon-button 
+          *ngIf="fileName" 
+          (click)="clearFile()"
+          class="clear-btn"
+        >
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+      <button 
+        mat-raised-button 
+        color="accent" 
+        (click)="onUpload()"
+        [disabled]="!selectedFile"
+        class="upload-btn"
+      >
+        <mat-icon>cloud_upload</mat-icon>
+        Upload File
+      </button>
+    </div>
+  </mat-card-content>
+</mat-card>

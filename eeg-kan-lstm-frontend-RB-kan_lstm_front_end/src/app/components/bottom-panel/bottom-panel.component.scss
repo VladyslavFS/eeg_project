@@ -1,0 +1,38 @@
+.bottom-panel {
+  position: fixed;
+  bottom: 0;
+  left: 250px; // Account for sidebar width
+  right: 0;
+  background-color: #ffffff;
+  border-top: 1px solid #e0e0e0;
+  box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.1);
+  z-index: 1000;
+  
+  .panel-content {
+    padding: 16px 24px;
+    display: flex;
+    justify-content: flex-end;
+    max-width: 1200px;
+    margin: 0 auto;
+    
+    .button-group {
+      display: flex;
+      gap: 12px;
+      
+      .cancel-btn {
+        min-width: 100px;
+      }
+      
+      .send-btn {
+        min-width: 100px;
+      }
+    }
+  }
+}
+
+// Adjust for mobile
+@media (max-width: 768px) {
+  .bottom-panel {
+    left: 0;
+  }
+}

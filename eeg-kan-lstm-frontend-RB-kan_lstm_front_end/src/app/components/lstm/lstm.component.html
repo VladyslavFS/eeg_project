@@ -1,0 +1,202 @@
+<div class="lstm-container">
+  <h2>LSTM Configuration</h2>
+
+  <!-- Final Metrics and Charts Overlay -->
+  <div class="metrics-overlay" *ngIf="!fileUploaded && finalMetrics">
+    <div class="metrics-content-large">
+      <div class="metrics-header">
+        <h3>Training Results</h3>
+        <button mat-icon-button (click)="finalMetrics = null; epochsData = []" class="close-metrics">
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+      
+      <!-- Final Metrics -->
+      <div class="metrics-grid">
+        <div class="metric-item" *ngIf="finalMetrics.accuracy">
+          <span class="metric-label">Accuracy:</span>
+          <span class="metric-value">{{ finalMetrics.accuracy | number:'1.2-6' }}</span>
+        </div>
+        <div class="metric-item" *ngIf="finalMetrics.roc_auc">
+          <span class="metric-label">ROC AUC:</span>
+          <span class="metric-value">{{ finalMetrics.roc_auc | number:'1.2-6' }}</span>
+        </div>
+        <div class="metric-item" *ngIf="finalMetrics.f1_score">
+          <span class="metric-label">F1 Score:</span>
+          <span class="metric-value">{{ finalMetrics.f1_score | number:'1.2-6' }}</span>
+        </div>
+        <div class="metric-item" *ngIf="finalMetrics.precision">
+          <span class="metric-label">Precision:</span>
+          <span class="metric-value">{{ finalMetrics.precision | number:'1.2-6' }}</span>
+        </div>
+      </div>
+
+      <!-- Training Charts -->
+      <app-training-charts [epochsData]="epochsData"></app-training-charts>
+    </div>
+  </div>
+  
+  <!-- File Upload Section -->
+  <app-file-upload 
+    *ngIf="!fileUploaded" 
+    (fileUploaded)="onFileUploaded($event)"
+  ></app-file-upload>
+  
+  <!-- Main Form Section - Shown after file upload -->
+  <div *ngIf="fileUploaded" [formGroup]="lstmForm" class="form-container">
+    
+    <!-- Layers Section -->
+    <mat-card class="layers-section">
+      <mat-card-header>
+        <mat-card-title>Layers Configuration</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <div formArrayName="layers">
+          <div *ngFor="let layer of layers.controls; let i = index" class="layer-block">
+            <div [formGroupName]="i" class="layer-form">
+              <div class="layer-header">
+                <h3>Layer {{ i + 1 }}</h3>
+                <button 
+                  mat-icon-button 
+                  color="warn" 
+                  (click)="removeLayer(i)"
+                  [disabled]="layers.length === 1"
+                  *ngIf="layers.length > 1"
+                >
+                  <mat-icon>delete</mat-icon>
+                </button>
+              </div>
+              
+              <div class="layer-fields">
+                <mat-form-field appearance="outline">
+                  <mat-label>Units</mat-label>
+                  <input 
+                    matInput 
+                    type="number" 
+                    formControlName="units"
+                    placeholder="1-1000"
+                  />
+                  <mat-error *ngIf="layer.get('units')?.hasError('required')">
+                    Units is required
+                  </mat-error>
+                  <mat-error *ngIf="layer.get('units')?.hasError('min') || layer.get('units')?.hasError('max')">
+                    Units must be between 1 and 1000
+                  </mat-error>
+                </mat-form-field>
+                
+                <mat-form-field appearance="outline">
+                  <mat-label>Activation</mat-label>
+                  <mat-select formControlName="activation">
+                    <mat-option *ngFor="let activation of activationOptions" [value]="activation">
+                      {{ activation }}
+                    </mat-option>
+                  </mat-select>
+                  <mat-error *ngIf="layer.get('activation')?.hasError('required')">
+                    Activation is required
+                  </mat-error>
+                </mat-form-field>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <button 
+          mat-raised-button 
+          color="primary" 
+          (click)="addLayer()"
+          [disabled]="layers.length >= maxLayers"
+          class="add-layer-btn"
+        >
+          <mat-icon>add</mat-icon>
+          Add Layer
+        </button>
+        <span class="layer-count" *ngIf="layers.length >= maxLayers">
+          Maximum layers reached ({{ maxLayers }})
+        </span>
+      </mat-card-content>
+    </mat-card>
+    
+    <!-- Additional Parameters Section -->
+    <mat-card class="parameters-section">
+      <mat-card-header>
+        <mat-card-title>Additional Parameters</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <div class="parameters-grid">
+          <mat-form-field appearance="outline">
+            <mat-label>Dropout</mat-label>
+            <input 
+              matInput 
+              type="number" 
+              formControlName="dropout"
+              step="0.1"
+              placeholder="0-1"
+            />
+            <mat-error *ngIf="lstmForm.get('dropout')?.hasError('required')">
+              Dropout is required
+            </mat-error>
+            <mat-error *ngIf="lstmForm.get('dropout')?.hasError('min') || lstmForm.get('dropout')?.hasError('max')">
+              Dropout must be between 0 and 1
+            </mat-error>
+          </mat-form-field>
+          
+          <mat-form-field appearance="outline">
+            <mat-label>Epochs</mat-label>
+            <input 
+              matInput 
+              type="number" 
+              formControlName="epochs"
+              placeholder="1-1000"
+            />
+            <mat-error *ngIf="lstmForm.get('epochs')?.hasError('required')">
+              Epochs is required
+            </mat-error>
+            <mat-error *ngIf="lstmForm.get('epochs')?.hasError('min') || lstmForm.get('epochs')?.hasError('max')">
+              Epochs must be between 1 and 1000
+            </mat-error>
+          </mat-form-field>
+          
+          <mat-form-field appearance="outline">
+            <mat-label>Batch Size</mat-label>
+            <input 
+              matInput 
+              type="number" 
+              formControlName="batch_size"
+              placeholder="1-100"
+            />
+            <mat-error *ngIf="lstmForm.get('batch_size')?.hasError('required')">
+              Batch Size is required
+            </mat-error>
+            <mat-error *ngIf="lstmForm.get('batch_size')?.hasError('min') || lstmForm.get('batch_size')?.hasError('max')">
+              Batch Size must be between 1 and 100
+            </mat-error>
+          </mat-form-field>
+          
+          <mat-form-field appearance="outline">
+            <mat-label>Test Split Size</mat-label>
+            <input 
+              matInput 
+              type="number" 
+              formControlName="test_split_size"
+              step="0.1"
+              placeholder="0-1"
+            />
+            <mat-error *ngIf="lstmForm.get('test_split_size')?.hasError('required')">
+              Test Split Size is required
+            </mat-error>
+            <mat-error *ngIf="lstmForm.get('test_split_size')?.hasError('min') || lstmForm.get('test_split_size')?.hasError('max')">
+              Test Split Size must be between 0 and 1
+            </mat-error>
+          </mat-form-field>
+        </div>
+      </mat-card-content>
+    </mat-card>
+  </div>
+  
+  <!-- Bottom Panel -->
+  <app-bottom-panel 
+    *ngIf="fileUploaded && lstmForm.dirty && lstmForm.valid"
+    (cancel)="onCancel()"
+    (send)="onSend()"
+  ></app-bottom-panel>
+</div>

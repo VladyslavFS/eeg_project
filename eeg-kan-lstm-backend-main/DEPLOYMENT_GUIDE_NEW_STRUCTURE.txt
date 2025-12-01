@@ -1,0 +1,218 @@
+================================================================================
+GOOGLE CLOUD FUNCTIONS DEPLOYMENT GUIDE - NEW STRUCTURE
+EEG KAN-LSTM Backend - 6 Functions (Optimized Per-Function Deployment)
+================================================================================
+
+NEW PROJECT STRUCTURE
+================================================================================
+
+eeg-kan-lstm-backend/
+├── functions/                      # Each function in its own directory
+│   ├── lstm-train/
+│   │   ├── main.py                # Entry point (train_lstm_handler)
+│   │   ├── requirements.txt        # Only 7 packages needed
+│   │   ├── .gcloudignore
+│   │   └── shared/
+│   │       └── data/              # Shared data processing (copied)
+│   │           ├── __init__.py
+│   │           ├── data_loader.py
+│   │           └── preprocessing.py
+│   │
+│   ├── lstm-download/
+│   │   ├── main.py                # Entry point (generate_model_download_url)
+│   │   ├── requirements.txt        # Only 2 packages needed!
+│   │   └── .gcloudignore
+│   │
+│   ├── lstm-set-params/
+│   │   ├── main.py                # Entry point (lstm_params_handler)
+│   │   ├── requirements.txt        # Only 3 packages needed
+│   │   ├── .gcloudignore
+│   │   └── shared/
+│   │       ├── __init__.py
+│   │       └── exceptions.py      # Validation errors
+│   │
+│   ├── kan-train/
+│   │   ├── main.py                # Entry point (train_kan_handler)
+│   │   ├── requirements.txt        # Only 8 packages needed
+│   │   ├── .gcloudignore
+│   │   └── shared/
+│   │       └── data/              # Shared data processing (copied)
+│   │           ├── __init__.py
+│   │           ├── data_loader.py
+│   │           └── preprocessing.py
+│   │
+│   ├── kan-download/
+│   │   ├── main.py                # Entry point (generate_model_download_url)
+│   │   ├── requirements.txt        # Only 2 packages needed!
+│   │   └── .gcloudignore
+│   │
+│   └── kan-set-params/
+│       ├── main.py                # Entry point (kan_params_handler)
+│       ├── requirements.txt        # Only 3 packages needed
+│       ├── .gcloudignore
+│       └── shared/
+│           ├── __init__.py
+│           └── exceptions.py      # Validation errors
+│
+├── src/                           # Original source (kept for reference)
+└── config/                        # Upload to GCS before deployment
+
+
+DEPLOYMENT COMMANDS
+================================================================================
+
+Navigate to each function directory before deploying:
+
+1. LSTM TRAIN
+--------------------------------------------------------------------------------
+cd functions/lstm-train
+gcloud functions deploy lstm-train --gen2 --runtime=python311 --region=europe-central2 --source=. --entry-point=train_lstm_handler --trigger-http --allow-unauthenticated --set-env-vars "BUCKET_NAME=eeg-config-data,USE_GCS_STORAGE=true,FIREBASE_DATABASE_URL=https://eegkanlstm-default-rtdb.europe-west1.firebasedatabase.app/,GCP_PROJECT=eegkanlstm" --memory=2GB --cpu=1 --timeout=2400s
+cd ../..
+
+
+2. LSTM DOWNLOAD
+--------------------------------------------------------------------------------
+cd functions/lstm-download
+gcloud functions deploy lstm-download --gen2 --runtime=python311 --region=europe-central2 --source=. --entry-point=generate_model_download_url --trigger-http --allow-unauthenticated --set-env-vars BUCKET_NAME=eeg-config-data,MODEL_FILE_PATH=models/lstm/lstm.keras --memory=512MB --timeout=60s
+cd ../..
+
+
+3. LSTM SET PARAMS
+--------------------------------------------------------------------------------
+cd functions/lstm-set-params
+gcloud functions deploy lstm-set-params --gen2 --runtime=python311 --region=europe-central2 --source=. --entry-point=lstm_params_handler --trigger-http --allow-unauthenticated --set-env-vars BUCKET_NAME=eeg-config-data \ --set-env-vars USE_GCS_STORAGE=true --memory=256MB --timeout=120s
+cd ../..
+
+
+4. KAN TRAIN
+--------------------------------------------------------------------------------
+cd functions/kan-train
+gcloud functions deploy kan-train --gen2 --runtime=python311 --region=europe-central2 --source=. --entry-point=train_kan_handler --trigger-http --allow-unauthenticated --set-env-vars BUCKET_NAME=eeg-config-data,USE_GCS_STORAGE=true,DATASET_PATH=datasets/full_eeg_dataset.csv --memory=4GB --timeout=540s
+cd ../..
+
+
+5. KAN DOWNLOAD
+--------------------------------------------------------------------------------
+cd functions/kan-download
+gcloud functions deploy kan-download --gen2 --runtime=python311 --region=europe-central2 --source=. --entry-point=generate_model_download_url --trigger-http --allow-unauthenticated --set-env-vars BUCKET_NAME=eeg-config-data,MODEL_FILE_PATH=models/kan/kan_classifier --memory=512MB --timeout=60s
+cd ../..
+
+
+6. KAN SET PARAMS
+--------------------------------------------------------------------------------
+cd functions/kan-set-params
+gcloud functions deploy kan-set-params --gen2 --runtime=python311 --region=europe-central2 --source=. --entry-point=kan_params_handler --trigger-http --allow-unauthenticated --set-env-vars BUCKET_NAME=eeg-config-data,USE_GCS_STORAGE=true --memory=512MB --timeout=60s
+cd ../..
+
+
+BENEFITS OF NEW STRUCTURE
+================================================================================
+
+✅ ISOLATED DEPLOYMENTS
+   - Each function deploys independently
+   - Change one function without affecting others
+   - No need for main.py aggregator
+
+✅ OPTIMIZED DEPENDENCIES
+   - Download functions: 2 packages (90% smaller!)
+   - Set params functions: 3 packages (70% smaller!)
+   - Train functions: 7-8 packages (appropriate size)
+
+✅ FASTER COLD STARTS
+   - Minimal dependencies = faster initialization
+   - lstm-download and kan-download start almost instantly
+
+✅ EASIER MAINTENANCE
+   - Clear separation of concerns
+   - Shared code copied where needed (no import complexity)
+   - Each function is self-contained
+
+✅ BETTER DEPLOYMENT CONTROL
+   - Deploy from function directory (--source=.)
+   - Each function has its own .gcloudignore
+   - No interference between functions
+
+
+SHARED FILES
+================================================================================
+
+Shared data processing files are COPIED into functions that need them:
+
+- lstm-train and kan-train:
+  └── shared/data/ (data_loader.py, preprocessing.py)
+
+- lstm-set-params and kan-set-params:
+  └── shared/ (exceptions.py)
+
+- lstm-download and kan-download:
+  └── No shared files needed (standalone)
+
+Why copy instead of symlink?
+- Cloud Functions doesn't support symlinks during deployment
+- Copying ensures each function is completely independent
+- Makes deployment more reliable and portable
+
+
+BEFORE DEPLOYING
+================================================================================
+
+1. Upload dataset and configs to GCS:
+   gsutil mb -l europe-central2 gs://eeg-config-data
+   gsutil cp full_eeg_dataset.csv gs://eeg-config-data/datasets/
+   gsutil cp config/lstm_model_config.yaml gs://eeg-config-data/config/
+   gsutil cp config/kan_model_config.yaml gs://eeg-config-data/config/
+2. Ensure you're authenticated:
+   gcloud auth login
+   gcloud config set project YOUR_PROJECT_ID
+
+
+AFTER DEPLOYMENT
+================================================================================
+
+Each function will have a URL like:
+https://europe-central2-PROJECT_ID.cloudfunctions.net/FUNCTION_NAME
+
+Test URLs:
+https://europe-central2-your-project.cloudfunctions.net/lstm-train
+https://europe-central2-your-project.cloudfunctions.net/lstm-download
+https://europe-central2-your-project.cloudfunctions.net/lstm-set-params
+https://europe-central2-your-project.cloudfunctions.net/kan-train
+https://europe-central2-your-project.cloudfunctions.net/kan-download
+https://europe-central2-your-project.cloudfunctions.net/kan-set-params
+
+
+QUICK DEPLOY ALL SCRIPT
+================================================================================
+
+Create deploy_all.sh in project root:
+
+#!/bin/bash
+REGION="europe-central2"
+BUCKET="eeg-config-data"
+
+cd functions/lstm-train && gcloud functions deploy lstm-train --gen2 --runtime=python311 --region=$REGION --source=. --entry-point=train_lstm_handler --trigger-http --allow-unauthenticated --set-env-vars BUCKET_NAME=$BUCKET,USE_GCS_STORAGE=true,DATASET_PATH=datasets/full_eeg_dataset.csv --memory=4GB --timeout=540s && cd ../..
+
+cd functions/lstm-download && gcloud functions deploy lstm-download --gen2 --runtime=python311 --region=$REGION --source=. --entry-point=generate_model_download_url --trigger-http --allow-unauthenticated --set-env-vars BUCKET_NAME=$BUCKET,MODEL_FILE_PATH=models/lstm/lstm.keras --memory=512MB --timeout=60s && cd ../..
+
+cd functions/lstm-set-params && gcloud functions deploy lstm-set-params --gen2 --runtime=python311 --region=$REGION --source=. --entry-point=lstm_params_handler --trigger-http --allow-unauthenticated --set-env-vars BUCKET_NAME=$BUCKET,USE_GCS_STORAGE=true --memory=256MB --timeout=60s && cd ../..
+
+cd functions/kan-train && gcloud functions deploy kan-train --gen2 --runtime=python311 --region=$REGION --source=. --entry-point=train_kan_handler --trigger-http --allow-unauthenticated --set-env-vars BUCKET_NAME=$BUCKET,USE_GCS_STORAGE=true,DATASET_PATH=datasets/full_eeg_dataset.csv --memory=4GB --timeout=540s && cd ../..
+
+cd functions/kan-download && gcloud functions deploy kan-download --gen2 --runtime=python311 --region=$REGION --source=. --entry-point=generate_model_download_url --trigger-http --allow-unauthenticated --set-env-vars BUCKET_NAME=$BUCKET,MODEL_FILE_PATH=models/kan/kan_classifier --memory=512MB --timeout=60s && cd ../..
+
+cd functions/kan-set-params && gcloud functions deploy kan-set-params --gen2 --runtime=python311 --region=$REGION --source=. --entry-point=kan_params_handler --trigger-http --allow-unauthenticated --set-env-vars BUCKET_NAME=$BUCKET,USE_GCS_STORAGE=true --memory=512MB --timeout=60s && cd ../..
+
+echo "All functions deployed successfully!"
+
+
+================================================================================
+End of Deployment Guide
+================================================================================
+
+// building kan-train-worker image for Cloud Run Job
+
+gcloud builds submit --tag gcr.io/eegkanlstm/kan-train-worker .
+
+// kan-train cloud function deployment command
+
+gcloud functions deploy kan-train --gen2 --runtime=python311 --region=europe-central2 --source=. --entry-point=train_kan_handler --trigger-http --allow-unauthenticated --set-env-vars "BUCKET_NAME=eeg-config-data,USE_GCS_STORAGE=true,FIREBASE_DATABASE_URL=https://eegkanlstm-default-rtdb.europe-west1.firebasedatabase.app/,GCP_PROJECT=eegkanlstm,CLOUD_RUN_JOB_NAME=kan-train-worker" --memory=2GB --cpu=1 --timeout=240s

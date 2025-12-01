@@ -1,0 +1,42 @@
+.file-upload-card {
+  margin-bottom: 20px;
+  
+  .upload-container {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    
+    .file-input-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex: 1;
+      
+      input[type="file"] {
+        display: none;
+      }
+      
+      .choose-file-btn {
+        min-width: 150px;
+      }
+      
+      .file-name {
+        color: #424242;
+        font-size: 14px;
+        max-width: 300px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      
+      .clear-btn {
+        color: #f44336;
+      }
+    }
+    
+    .upload-btn {
+      min-width: 150px;
+    }
+  }
+}
